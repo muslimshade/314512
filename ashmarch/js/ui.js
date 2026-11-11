@@ -37,6 +37,7 @@ import {
   taskBlocked,
   trainCost,
 } from "./game.js";
+import { campArt, heroArt, troopArt, valleyArt } from "./art.js";
 import { renderCity } from "./city.js";
 
 const ROLE = { shield: "Infantry", rider: "Cavalry", marksman: "Archers" };
@@ -268,7 +269,13 @@ function chapterCard(chapter) {
 }
 
 function worldScreen(state, now) {
-  const tiles = state.map.map((node) => {
+  const spots = [
+    [18, 72], [46, 78], [74, 70], [30, 62],
+    [62, 60], [16, 50], [44, 48], [76, 46],
+    [28, 36], [58, 34], [82, 28], [20, 22],
+    [48, 18], [72, 14], [36, 8], [88, 20],
+  ];
+  const tiles = state.map.map((node, index) => {
     const march = state.marches.find((entry) => entry.nodeId === node.id);
     const waiting = node.respawnAt > now;
     const label = { grain: "Grain", timber: "Wood", stone: "Stone", iron: "Iron", rebel: "Rebels", bear: "Bear", castle: "Castle" }[node.kind];
@@ -279,14 +286,16 @@ function worldScreen(state, now) {
     let status = `Lv ${node.level}`;
     if (march) status = `<span data-k="march-${node.id}">${fmtTime(march.endsAt - now)}</span>`;
     else if (waiting) status = `<span data-k="respawn-${node.id}">${fmtTime(node.respawnAt - now)}</span>`;
-    return `<button class="tile kind-${node.kind}${waiting ? " dim" : ""}" data-act="${act}" data-id="${node.id}" data-event="${event}">
-      <b>${label}</b><small>${status}</small>
+    const [x, y] = spots[index] || [50, 50];
+    return `<button class="camp kind-${node.kind}${waiting ? " dim" : ""}${march ? " marching" : ""}" style="left:${x}%;top:${y}%" data-act="${act}" data-id="${node.id}" data-event="${event}">
+      ${campArt(node.kind)}
+      <span><b>${label}</b><small>${status}</small></span>
     </button>`;
   }).join("");
-  return `<section>
+  return `<section class="valley">
     <div class="rowhead"><h2>Valley</h2><span class="chip">Stamina <b data-k="stamina">${Math.floor(state.stamina)}</b>/100</span></div>
-    <p class="fine">Marches ${state.marches.length}/${marchCap(state)}. Gather tiles cost 5 stamina. Rebel camps cost 10. Bear Hunt and the castle open from their own tiles.</p>
-    <div class="mapgrid">${tiles}</div>
+    <p class="fine">Marches ${state.marches.length}/${marchCap(state)}. Gather costs 5 stamina. Rebel camps cost 10.</p>
+    <div class="valley-map">${valleyArt()}${tiles}</div>
   </section>`;
 }
 
@@ -300,8 +309,8 @@ function heroPanel(state) {
   const cards = HEROES.map((hero) => {
     const owned = state.heroes[hero.id];
     const stars = "★".repeat(owned.stars) + "☆".repeat(5 - owned.stars);
-    return `<button class="hero ${hero.rarity}" data-act="open-hero" data-id="${hero.id}">
-      <span class="portrait">${esc(hero.name.slice(0, 1))}</span>
+    return `<button class="hero ${hero.rarity}${owned.owned ? "" : " locked"}" data-act="open-hero" data-id="${hero.id}">
+      <span class="portrait">${heroArt(hero.id)}</span>
       <span class="bmeta"><strong>${esc(hero.name)}</strong><small>${ROLE[hero.role]} · ${owned.owned ? `Lv ${owned.level} ${stars}` : hero.rarity}</small></span>
       ${state.leadHeroId === hero.id && owned.owned ? `<em>Lead</em>` : ""}
     </button>`;
@@ -318,7 +327,9 @@ function armyPanel(state, now) {
     const open = level > 0;
     const max = open ? affordableTrain(state, kind) : 0;
     const wounded = state.wounded[kind];
-    return `<article class="panel">
+    return `<article class="panel troop-card">
+      <div class="troop-fig">${troopArt(kind)}</div>
+      <div>
       <div class="rowhead"><strong>${def.name}</strong><span>Tier ${Math.max(level, open ? level : 0)}</span></div>
       <p class="fine">${fmtNum(state.troops[kind])} ready${wounded ? ` · ${fmtNum(wounded)} wounded` : ""}</p>
       ${open ? `<div class="rowbtns">
@@ -326,6 +337,7 @@ function armyPanel(state, now) {
         <button class="btn small" data-act="train" data-kind="${kind}" data-count="50">Train 50</button>
         <button class="btn small ghost" data-act="train" data-kind="${kind}" data-count="${max}">Max ${max}</button>
       </div>` : `<p class="hint">Build the ${BUILDINGS[def.building].name}.</p>`}
+      </div>
     </article>`;
   }).join("");
   const training = state.training ? `<div class="panel"><strong>Training ${state.training.count} ${TROOPS[state.training.kind].name}</strong><div class="meter"><i data-k="train-bar" data-as="width" style="width:${bar(state.training, now)}"></i></div><small data-k="train-time">${fmtTime(state.training.endsAt - now)}</small>${speedButtons("train", state)}</div>` : "";
@@ -608,11 +620,12 @@ function buildingSheet(state, id, now) {
 function heroSheet(state, id) {
   const def = HEROES.find((hero) => hero.id === id);
   const hero = state.heroes[id];
+  const portrait = `<div class="hero-banner">${heroArt(id)}</div>`;
   if (!hero.owned) {
-    return `<div class="rowhead"><h3>${esc(def.name)}</h3><button class="textback" data-act="close">Close</button></div><p>${def.blurb}</p><p class="fine">${def.rarity} · ${ROLE[def.role]}. Summon to recruit.</p>`;
+    return `<div class="rowhead"><h3>${esc(def.name)}</h3><button class="textback" data-act="close">Close</button></div>${portrait}<p>${def.blurb}</p><p class="fine">${def.rarity} · ${ROLE[def.role]}. Summon to recruit.</p>`;
   }
   const starNeed = [10, 20, 40, 80, 160][hero.stars] ?? 0;
-  return `<div class="rowhead"><h3>${esc(def.name)}</h3><button class="textback" data-act="close">Close</button></div>
+  return `<div class="rowhead"><h3>${esc(def.name)}</h3><button class="textback" data-act="close">Close</button></div>${portrait}
     <p>${def.skill}: ${def.blurb}</p>
     <p class="fine">${def.rarity} · ${ROLE[def.role]} · level ${hero.level} · skill ${hero.skill} · ${hero.shards} shards</p>
     <div class="stack">

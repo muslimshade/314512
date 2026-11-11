@@ -1,4 +1,4 @@
-const CACHE = "ashmarch-v2";
+const CACHE = "ashmarch-v3";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([
@@ -11,6 +11,7 @@ self.addEventListener("install", (event) => {
     "./js/data.js",
     "./js/audio.js",
     "./js/city.js",
+    "./js/art.js",
     "./manifest.webmanifest",
     "./icons/icon-192.png",
     "./icons/icon-512.png",

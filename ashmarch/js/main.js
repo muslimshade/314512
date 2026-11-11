@@ -56,7 +56,7 @@ let lastSave = 0;
 let toastSeq = 1;
 
 function blankUi() {
-  return { tab: "town", host: "heroes", sheet: null, event: null, modal: null, toasts: [], depth: 0, canInstall: false, dirty: false, pendingAway: null, cam: { x: 36, y: 48, scale: 1.62 }, suppressClick: false };
+  return { tab: "town", host: "heroes", sheet: null, event: null, modal: null, toasts: [], depth: 0, canInstall: false, dirty: false, pendingAway: null, cam: { x: 10, y: 24, scale: 1.22 }, suppressClick: false };
 }
 
 function save() {
@@ -186,11 +186,11 @@ function onClick(event) {
   if (name !== "start") event.preventDefault();
 
   if (name === "zoom") {
-    if (!ui.cam) ui.cam = { x: 36, y: 48, scale: 1.62 };
+    if (!ui.cam) ui.cam = { x: 10, y: 24, scale: 1.22 };
     if (button.dataset.dir === "home") {
-      ui.cam.x = 36;
-      ui.cam.y = 48;
-      ui.cam.scale = 1.62;
+      ui.cam.x = 10;
+      ui.cam.y = 24;
+      ui.cam.scale = 1.22;
     } else if (button.dataset.dir === "in") ui.cam.scale = Math.min(1.7, ui.cam.scale * 1.12);
     else ui.cam.scale = Math.max(0.62, ui.cam.scale * 0.9);
     full();
